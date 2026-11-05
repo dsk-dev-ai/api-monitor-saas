@@ -4,19 +4,20 @@
 
 | Service | URL | Notes |
 |---------|-----|-------|
-| Frontend | https://api-monitor-saas-frontend.vercel.app | Next.js 14 on Vercel (auto-deploys from `main`) |
+| Frontend | https://api-monitor-frontend-t2c1.onrender.com | Next.js 14 on Render free tier (auto-deploys from `main`) |
 | API + worker | https://api-monitor-api.onrender.com | Combined single service on Render free tier (port 10000); `/health` → 200 |
 | Docs | `/docs` on the frontend | In-app docs |
 
 ## How it's deployed
 
-- **Render** imports the root `Dockerfile` (combined API + background worker image) via `render.yaml`. Free instance auto-restarts and is kept awake by `.github/workflows/keep-alive.yml` pinging `/health` every 5 minutes.
-- **Vercel** builds the `frontend/` workspace; `NEXT_PUBLIC_*` env vars are set in the Vercel project. Repo homepage points at the live frontend.
+- **Render** runs both services from `render.yaml`: the frontend as a Next.js web service, and the API + background worker from the root `Dockerfile`. Free instances auto-restart; the API is kept awake by `.github/workflows/keep-alive.yml` pinging `/health` every 5 minutes, while the frontend may cold-start on the first visit.
+- **Render** builds the `frontend/` workspace; `NEXT_PUBLIC_*` env vars are set in the frontend service. Repo homepage points at the live frontend.
 - **Supabase** (hosted) provides Auth + the database; account confirmation by email is enabled.
 
 ## Environment / credentials
 
 - `NEXT_PUBLIC_API_URL` must be the **backend root** (e.g. `https://api-monitor-api.onrender.com`) — the frontend appends `/api/v1` itself. `frontend/src/lib/api-url.ts` is resilient to a stray `/api/v1` suffix being included.
+- `NEXT_PUBLIC_SITE_URL` must be the public frontend origin (`https://api-monitor-frontend-t2c1.onrender.com`) so canonical URLs, `robots.txt`, and `sitemap.xml` point at Render rather than a stale host.
 - The following are intentionally **not** configured (deliberate, not blockers):
   - **Stripe** — billing is disabled by design while there are no paying customers. `ENABLE_BILLING=true` but a missing `STRIPE_SECRET_KEY` logs a warning and disables checkout; the UI degrades gracefully. Add Stripe keys only when there is a real need (see below).
   - **Redis** — `REDIS_URL` is unused/optional; the worker runs in-process on an interval.

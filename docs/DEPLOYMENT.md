@@ -4,7 +4,7 @@ How to run API Monitor SaaS outside local development.
 
 - [Local development](#local-development)
 - [Production, single host](#production-single-host)
-- [Managed platform, combined container](#managed-platform-combined-container)
+- [Managed platform (Render)](#managed-platform-render)
 - [Updating a deployment](#updating-a-deployment)
 - [Backup and restore](#backup-and-restore)
 - [Troubleshooting](#troubleshooting)
@@ -162,18 +162,32 @@ must run as exactly one replica** — see
 
 ---
 
-## Managed platform, combined container
+## Managed platform (Render)
 
 The root `Dockerfile` builds the API and worker into a single image for hosts
 that bill per container. `docker/start-combined.sh` runs both processes.
 
-`render.yaml` is a ready import for Render's free tier. The free tier sleeps
-after roughly 15 minutes of inactivity, and `.github/workflows/keep-alive.yml`
-pings `/health` every 5 minutes to prevent that.
+`render.yaml` is a ready import for Render's free tier. It defines both services:
 
-For Vercel or similar, deploy `frontend/` as a standalone Next.js application.
-Note that the worker cannot run there — a persistent background process is
-required for monitoring to continue.
+| Service | Runtime | Root | Notes |
+|---|---|---|---|
+| `api-monitor-frontend` | Node (Next.js) | `frontend/` | `NEXT_PUBLIC_*` values are supplied at build time |
+| `api-monitor-api` | Docker | repository root | Combined API + worker container |
+
+The API service is kept awake by `.github/workflows/keep-alive.yml`, which pings
+`/health` every 5 minutes. The frontend is not kept awake: Render free web
+services sleep after roughly 15 minutes of inactivity, so the first request may
+take longer while it cold-starts. Both services restart automatically.
+
+Set `NEXT_PUBLIC_SITE_URL` on the frontend service to its public Render URL
+(for example `https://api-monitor-frontend-t2c1.onrender.com`) so canonical URLs,
+`robots.txt`, and `sitemap.xml` are correct. Set `NEXT_PUBLIC_API_URL` to the
+backend root, and set `FRONTEND_URL` on the backend to the frontend origin for
+CORS.
+
+The worker cannot be split onto a separate platform that lacks a persistent
+background process — monitoring would stop. Keeping it inside the combined
+Render container is what makes the free-tier deployment work.
 
 ---
 

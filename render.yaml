@@ -1,33 +1,61 @@
-# Render Blueprint — api-monitor-saas combined backend + worker (free web service)
+# Render Blueprint — api-monitor-saas (frontend + combined backend/worker)
 #
-# Import this repo in Render (Blueprints / "New +") to create the service
-# automatically. Render builds the root `Dockerfile` (API + worker in one
-# container) and serves it on a free `https://<service>.onrender.com` URL.
+# Import this repo in Render (Blueprints / "New +") to create both services
+# automatically. The frontend is a Next.js web service; the API + worker run
+# from the root `Dockerfile` in one container. Both get a free
+# `https://<service>.onrender.com` URL.
 #
 # Keep-alive: Render free web services sleep after ~15 min without inbound
-# traffic. `.github/workflows/keep-alive.yml` pings /health every 5 minutes
-# so checks keep running at $0 cost.
+# traffic. `.github/workflows/keep-alive.yml` pings the API /health every 5
+# minutes so checks keep running at $0 cost. The frontend may cold-start on
+# the first visit.
 #
 # Required env vars (set in Render dashboard after import, or via sync:false
 # prompts below): DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
-# JWT_SECRET, FRONTEND_URL, STRIPE_* , RESEND_API_KEY, FROM_EMAIL, REDIS_URL.
+# JWT_SECRET, STRIPE_* , RESEND_API_KEY, FROM_EMAIL, REDIS_URL.
 
 services:
   - type: web
+    name: api-monitor-frontend
+    runtime: node
+    plan: free
+    repo: https://github.com/dsk-dev-ai/api-monitor-saas
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start -- -p $PORT -H 0.0.0.0
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://api-monitor-frontend-t2c1.onrender.com
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api-monitor-api.onrender.com
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+
+  - type: web
     name: api-monitor-api
     runtime: docker
+    plan: free
     repo: https://github.com/dsk-dev-ai/api-monitor-saas
     branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    autoDeploy: false
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 3001
       - key: FRONTEND_URL
-        sync: false # https://<your-vercel-domain>
+        value: https://api-monitor-frontend-t2c1.onrender.com
       - key: DATABASE_URL
         sync: false # postgres URL from free hosted Supabase
       - key: SUPABASE_URL
