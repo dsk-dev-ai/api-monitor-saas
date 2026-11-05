@@ -100,6 +100,19 @@ describe('authMiddleware 401 responses', () => {
     }
   });
 
+  it('rejects an empty bearer token without consulting a provider', async () => {
+    // A provider must not be loaded for a request that carries no credential. Beyond being
+    // pointless work, loading the bundled provider validates the whole environment and can
+    // exit the process when it is incomplete.
+    useProvider(jest.fn(() => {
+      throw new Error('provider should not be called');
+    }));
+
+    const { status, body } = await run({ authorization: 'Bearer   ' });
+    expect(status).toBe(401);
+    expect(body?.error).toBe('Authentication required');
+  });
+
   it('rejects a token the provider does not recognise', async () => {
     useProvider(jest.fn().mockResolvedValue(null));
 

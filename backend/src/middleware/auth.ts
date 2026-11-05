@@ -38,7 +38,11 @@ export const authMiddleware = async (
       throw unauthenticated();
     }
 
-    const token = authHeader.split(' ')[1];
+    const token = authHeader.slice('Bearer '.length).trim();
+
+    if (!token) {
+      throw unauthenticated();
+    }
 
     const identity = await getAuthProvider().verifyToken(token);
 
@@ -105,7 +109,11 @@ export const optionalAuth = async (
       return next();
     }
 
-    const token = authHeader.split(' ')[1];
+    const token = authHeader.slice('Bearer '.length).trim();
+
+    if (!token) {
+      return next();
+    }
 
     const identity = await getAuthProvider().verifyToken(token);
 

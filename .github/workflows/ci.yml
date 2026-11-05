@@ -38,7 +38,9 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/test
-      JWT_SECRET: test-secret-key-for-ci-only-32chars
+      JWT_SECRET: test-secret-key-for-ci-only-0123456789abcdef0123456789abcdef
+      FRONTEND_URL: http://localhost:3000
+      FROM_EMAIL: ci@example.com
       NODE_ENV: test
     steps:
       - name: Checkout
