@@ -11,6 +11,7 @@ import {
   CreditCard,
   Settings,
   Monitor,
+  FlaskConical,
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
@@ -22,6 +23,7 @@ import { useState } from 'react';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/monitors', label: 'Monitors', icon: Monitor },
+  { href: '/live-demo', label: 'Live demo', icon: FlaskConical },
   { href: '/analytics', label: 'Analytics', icon: Activity },
   { href: '/alerts', label: 'Alerts', icon: Bell },
   { href: '/billing', label: 'Billing', icon: CreditCard },

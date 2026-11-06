@@ -30,6 +30,7 @@ interface Monitor {
   user: {
     email: string;
   };
+  checks: Array<{ status: string }>;
 }
 
 // Track last known status to detect changes
@@ -48,6 +49,11 @@ async function runChecks() {
       include: {
         user: {
           select: { email: true },
+        },
+        checks: {
+          orderBy: { checkedAt: 'desc' },
+          take: 1,
+          select: { status: true },
         },
       },
     });
@@ -95,8 +101,11 @@ async function runChecks() {
             // Update last check timestamp
             lastStatusMap.set(`last_${monitor.id}`, now.toString());
 
-            // Detect status change
-            const previousStatus = lastStatusMap.get(monitor.id);
+            // Detect status change. A monitor created after the worker started has no
+            // in-memory status yet; fall back to its latest stored check so the first
+            // observation can still open an incident.
+            const previousStatus =
+              lastStatusMap.get(monitor.id) ?? monitor.checks[0]?.status;
             const currentStatus = result.status;
 
             if (previousStatus && previousStatus !== currentStatus) {

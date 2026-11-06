@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../config/database';
 import { authMiddleware } from '../middleware/auth';
-import { PLAN_LIMITS } from '../types';
+import { DEMO_LAB_MONITOR_NAME, PLAN_LIMITS } from '../types';
 import { asyncHandler, AppError } from '../middleware/error';
 import { createMonitorSchema, updateMonitorSchema } from '../schemas/monitor';
 
@@ -226,8 +226,16 @@ router.post('/', authMiddleware, asyncHandler(async (req, res) => {
   const plan = subscription?.plan || 'free';
   const limits = PLAN_LIMITS[plan];
 
+  const demoMonitor = await prisma.monitor.findFirst({
+    where: { userId, name: DEMO_LAB_MONITOR_NAME },
+    select: { id: true },
+  });
+
   const currentMonitors = await prisma.monitor.count({
-    where: { userId },
+    where: {
+      userId,
+      ...(demoMonitor ? { id: { not: demoMonitor.id } } : {}),
+    },
   });
 
   if (currentMonitors >= limits.maxMonitors) {

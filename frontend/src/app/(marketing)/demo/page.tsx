@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Code2,
+  FlaskConical,
   Mail,
   RotateCcw,
   Server,
@@ -548,6 +549,12 @@ export default function DemoPage() {
               <Link href="/signup">
                 Start monitoring your APIs
                 <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/live-demo">
+                <FlaskConical className="mr-2 h-4 w-4" />
+                Run it on your account
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
