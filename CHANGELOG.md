@@ -3,6 +3,14 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## v3.6.2 - 2026-11-06
+
+### Fixed
+- Auth rate limiting now keys on the real client IP (via `trust proxy`) and the attempted
+  email, does not count successful requests, and ignores `GET` and `/auth/refresh` calls.
+  Previously a single shared proxy bucket of 10 requests per hour locked out every user,
+  and `/auth/me` calls consumed the same budget.
+
 ## v3.6.1 - 2026-11-06
 
 Fixes sign-in on the deployed frontend, which called Supabase at `127.0.0.1:54321`
