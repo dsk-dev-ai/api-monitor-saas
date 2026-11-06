@@ -3,6 +3,31 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## v3.7.0 - 2026-11-06
+
+Adds an authenticated live demo that runs the product's real loop against the signed-in
+user's own account.
+
+### Added
+- **Authenticated live demo at `/live-demo`.** Opening the page provisions a real monitor
+  on the user's account, pointed at the controllable demo customer API. The page has an
+  on/off switch for that API, a live status view fed by the real worker, recent checks,
+  and the monitor's alert history.
+- **Live-demo API.** `GET /api/v1/demo/lab`, `POST /api/v1/demo/lab/setup`, and
+  `POST /api/v1/demo/lab/toggle`. Setup creates the monitor and records one real initial
+  check; toggling rewrites the monitor target between the healthy and broken states.
+- **Sidebar entry and public-demo link** so the logged-in demo is discoverable from the
+  product and from `/demo`.
+
+### Changed
+- The worker now falls back to the monitor's latest stored check when it has no in-memory
+  status yet, so a monitor created while the worker is running can open an incident on
+  its first observation instead of staying silent until the second check.
+- The API-wide rate limit was raised from 100 to 600 requests per 15 minutes to leave room
+  for dashboard polling; the auth limiter is unchanged.
+- The live-demo monitor is excluded from the plan's monitor count, so trying the demo
+  cannot push a free account over its limit.
+
 ## v3.6.3 - 2026-11-06
 
 ### Changed

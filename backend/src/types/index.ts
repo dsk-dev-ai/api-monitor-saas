@@ -1,5 +1,7 @@
 import { Request } from 'express';
 
+export const DEMO_LAB_MONITOR_NAME = 'Live demo — Acme Payments Checkout';
+
 export interface AuthRequest extends Request {
   user?: {
     id: string;

@@ -86,7 +86,7 @@ allowedHeaders: [
 // Rate Limiting
 const apiLimiter = rateLimit({
 windowMs: 15 * 60 * 1000,
-max: 100,
+max: 600,
 standardHeaders: true,
 legacyHeaders: false,
 message: {
@@ -169,7 +169,7 @@ database:
 app.get('/', (_req, res) => {
 res.json({
     name: 'API Monitor SaaS',
-    version: '3.6.3',
+    version: '3.7.0',
     status: 'running',
 endpoints: {
 auth: '/api/v1/auth',

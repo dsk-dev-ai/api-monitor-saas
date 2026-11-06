@@ -2,10 +2,11 @@ import { Router } from 'express';
 import axios from 'axios';
 import { Resend } from 'resend';
 import { z } from 'zod';
-import { asyncHandler } from '../middleware/error';
-import { optionalAuth } from '../middleware/auth';
+import { asyncHandler, AppError } from '../middleware/error';
+import { authMiddleware, optionalAuth } from '../middleware/auth';
 import { buildAlertEmail } from '../services/alert-email';
-import type { AuthRequest } from '../types';
+import { prisma } from '../config/database';
+import { DEMO_LAB_MONITOR_NAME, type AuthRequest } from '../types';
 import { logger } from '../utils/logger';
 
 const router = Router();
@@ -17,9 +18,16 @@ const DEMO_MONITOR = {
   interval: 30,
 };
 
+const LAB_TARGET_PATH = '/api/v1/demo/target';
+const LAB_INTERVAL_SECONDS = 30;
+
 const checkSchema = z.object({
   state: z.enum(['healthy', 'broken']).default('broken'),
   sendEmail: z.boolean().optional().default(false),
+});
+
+const labStateSchema = z.object({
+  state: z.enum(['healthy', 'broken']),
 });
 
 function demoRequestId(): string {
@@ -44,6 +52,107 @@ function resolveEmailTargets(req: AuthRequest) {
     toEmail,
     recipientSource: accountEmail ? 'account' : 'configured',
   } as const;
+}
+
+function labStateFromUrl(url: string): 'healthy' | 'broken' {
+  return url.includes('state=broken') ? 'broken' : 'healthy';
+}
+
+function labTargetUrl(req: AuthRequest, state: 'healthy' | 'broken'): string {
+  return `${req.protocol}://${req.get('host')}${LAB_TARGET_PATH}?state=${state}`;
+}
+
+async function performLabCheck(state: 'healthy' | 'broken') {
+  const port = process.env.PORT || '3001';
+  const targetUrl = `http://127.0.0.1:${port}${LAB_TARGET_PATH}?state=${state}`;
+  const started = Date.now();
+
+  try {
+    const response = await axios.get(targetUrl, {
+      timeout: 5000,
+      validateStatus: () => true,
+    });
+    const responseTime = Date.now() - started;
+    const isUp = response.status >= 200 && response.status < 300;
+    const providerError =
+      response.data && typeof response.data === 'object'
+        ? response.data.error || response.data.message
+        : null;
+
+    return {
+      status: (isUp ? 'up' : 'down') as 'up' | 'down',
+      statusCode: response.status,
+      responseTime,
+      error: isUp
+        ? null
+        : providerError
+          ? String(providerError)
+          : `Expected 2xx status, got ${response.status}`,
+    };
+  } catch (error: any) {
+    return {
+      status: 'down' as const,
+      statusCode: null,
+      responseTime: Date.now() - started,
+      error: error?.message || 'Request failed',
+    };
+  }
+}
+
+async function loadLabPayload(req: AuthRequest) {
+  const user = req.user!;
+  const monitor = await prisma.monitor.findFirst({
+    where: { userId: user.id, name: DEMO_LAB_MONITOR_NAME },
+    include: {
+      checks: {
+        orderBy: { checkedAt: 'desc' },
+        take: 20,
+      },
+      alerts: {
+        orderBy: { sentAt: 'desc' },
+        take: 10,
+      },
+    },
+  });
+
+  const fromEmail = process.env.ALERT_FROM_EMAIL || process.env.FROM_EMAIL;
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (!monitor) {
+    return {
+      monitor: null,
+      state: 'healthy' as const,
+      latestCheck: null,
+      checks: [],
+      alerts: [],
+      recipient: user.email,
+      alertFrom: maskEmail(fromEmail),
+      emailConfigured: Boolean(apiKey && fromEmail),
+    };
+  }
+
+  const latestCheck = monitor.checks[0] ?? null;
+
+  return {
+    monitor: {
+      id: monitor.id,
+      name: monitor.name,
+      url: monitor.url,
+      method: monitor.method,
+      interval: monitor.interval,
+      timeout: monitor.timeout,
+      isActive: monitor.isActive,
+      isPaused: monitor.isPaused,
+      createdAt: monitor.createdAt,
+    },
+    state: labStateFromUrl(monitor.url),
+    latestCheck,
+    checks: monitor.checks,
+    alerts: monitor.alerts,
+    recipient: user.email,
+    alertFrom: maskEmail(fromEmail),
+    emailConfigured: Boolean(apiKey && fromEmail),
+  };
 }
 
 router.get('/meta', optionalAuth, (req, res) => {
@@ -178,6 +287,82 @@ router.post('/check', optionalAuth, asyncHandler(async (req, res) => {
       ? { state: 'opened', message: `${DEMO_MONITOR.name} is DOWN: ${error}` }
       : { state: 'resolved', message: `${DEMO_MONITOR.name} is back UP` },
   });
+}));
+
+router.get('/lab', authMiddleware, asyncHandler(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await loadLabPayload(req as AuthRequest));
+}));
+
+router.post('/lab/setup', authMiddleware, asyncHandler(async (req, res) => {
+  const user = (req as AuthRequest).user!;
+  const existing = await prisma.monitor.findFirst({
+    where: { userId: user.id, name: DEMO_LAB_MONITOR_NAME },
+  });
+
+  if (!existing) {
+    const monitor = await prisma.monitor.create({
+      data: {
+        name: DEMO_LAB_MONITOR_NAME,
+        url: labTargetUrl(req as AuthRequest, 'healthy'),
+        method: 'GET',
+        headers: {},
+        interval: LAB_INTERVAL_SECONDS,
+        timeout: 10,
+        expectedStatus: 200,
+        region: 'global',
+        userId: user.id,
+      },
+    });
+
+    const firstCheck = await performLabCheck('healthy');
+    await prisma.check.create({
+      data: {
+        monitorId: monitor.id,
+        status: firstCheck.status,
+        statusCode: firstCheck.statusCode,
+        responseTime: firstCheck.responseTime,
+        error: firstCheck.error,
+        region: monitor.region,
+      },
+    });
+  } else {
+    await prisma.monitor.update({
+      where: { id: existing.id },
+      data: {
+        url: labTargetUrl(req as AuthRequest, labStateFromUrl(existing.url)),
+        isActive: true,
+        isPaused: false,
+      },
+    });
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await loadLabPayload(req as AuthRequest));
+}));
+
+router.post('/lab/toggle', authMiddleware, asyncHandler(async (req, res) => {
+  const user = (req as AuthRequest).user!;
+  const { state } = labStateSchema.parse(req.body ?? {});
+  const monitor = await prisma.monitor.findFirst({
+    where: { userId: user.id, name: DEMO_LAB_MONITOR_NAME },
+  });
+
+  if (!monitor) {
+    throw new AppError('Live demo is not set up yet. Reload the page to create it.', 404);
+  }
+
+  await prisma.monitor.update({
+    where: { id: monitor.id },
+    data: {
+      url: labTargetUrl(req as AuthRequest, state),
+      isActive: true,
+      isPaused: false,
+    },
+  });
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await loadLabPayload(req as AuthRequest));
 }));
 
 export default router;
