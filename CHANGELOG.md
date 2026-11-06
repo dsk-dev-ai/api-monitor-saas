@@ -3,6 +3,18 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## v3.6.1 - 2026-11-06
+
+Fixes sign-in on the deployed frontend, which called Supabase at `127.0.0.1:54321`
+because the production build had a local Supabase URL and a stale anon key.
+
+### Fixed
+- The login form now signs in through `POST /api/v1/auth/signin` on the backend, using the
+  server-side Supabase admin client, instead of calling Supabase directly from the browser.
+  Sign-in no longer depends on `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  and the service-role key stays server-side.
+- Removed the unused browser Supabase client that defaulted to a local URL.
+
 ## v3.6.0 - 2026-11-06
 
 The highest-priority security defect in the shipped product is fixed: the worker

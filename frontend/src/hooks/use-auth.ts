@@ -3,7 +3,6 @@
 import { useState, useCallback } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { api } from '@/lib/api-client';
-import { supabase } from '@/lib/supabase-client';
 
 export function useAuth() {
   const {
@@ -55,22 +54,22 @@ export function useAuth() {
     try {
       setError(null);
 
-      const { data, error: supabaseError } = await supabase.auth.signInWithPassword({
+      const { data } = await api.post('/auth/signin', {
         email,
         password,
       });
 
-      if (supabaseError) {
-        throw supabaseError;
-      }
+      const session = data?.session;
 
-      if (!data.session) {
+      if (!session?.access_token) {
         throw new Error('No session returned');
       }
 
       if (typeof window !== 'undefined') {
-        localStorage.setItem('access_token', data.session.access_token);
-        localStorage.setItem('refresh_token', data.session.refresh_token);
+        localStorage.setItem('access_token', session.access_token);
+        if (session.refresh_token) {
+          localStorage.setItem('refresh_token', session.refresh_token);
+        }
       }
 
       const { data: userData } = await api.get('/auth/me');
@@ -113,11 +112,8 @@ export function useAuth() {
   };
 
   const signOut = async () => {
-    try {
-      await supabase.auth.signOut();
-    } finally {
-      logout();
-    }
+    await api.post('/auth/signout').catch(() => undefined);
+    logout();
   };
 
   return {
