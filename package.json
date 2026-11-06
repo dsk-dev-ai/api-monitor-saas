@@ -1,6 +1,6 @@
 {
   "name": "api-monitor-saas",
-  "version": "3.6.1",
+  "version": "3.6.2",
   "description": "Open-source API & website uptime monitoring SaaS \u2014 periodic health checks, uptime analytics, email alerts, and public status pages. Next.js + Express + Prisma + monitoring worker.",
   "private": true,
   "workspaces": [

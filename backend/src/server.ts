@@ -35,6 +35,8 @@ import demoRoutes from './routes/demo';
 const app = express();
 const PORT = env.PORT;
 
+app.set('trust proxy', 1);
+
 // Security
 app.use(
 helmet({
@@ -94,13 +96,23 @@ error:
 });
 
 const authLimiter = rateLimit({
-windowMs: 60 * 60 * 1000,
+windowMs: 15 * 60 * 1000,
 max: 10,
 standardHeaders: true,
 legacyHeaders: false,
+skipSuccessfulRequests: true,
+skip: (req) =>
+req.method !== 'POST' || req.originalUrl.endsWith('/refresh'),
+keyGenerator: (req) => {
+const email =
+typeof req.body?.email === 'string'
+? req.body.email.trim().toLowerCase()
+: '';
+return `${req.ip ?? 'unknown'}:${email}`;
+},
 message: {
 error:
-'Too many authentication attempts.',
+'Too many authentication attempts. Please wait a few minutes and try again.',
 },
 });
 
@@ -157,7 +169,7 @@ database:
 app.get('/', (_req, res) => {
 res.json({
     name: 'API Monitor SaaS',
-    version: '3.6.1',
+    version: '3.6.2',
     status: 'running',
 endpoints: {
 auth: '/api/v1/auth',
