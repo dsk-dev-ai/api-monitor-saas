@@ -44,10 +44,18 @@ export interface DemoMeta {
   emailConfigured: boolean;
   alertTo: string | null;
   alertFrom: string | null;
+  recipientSource?: 'account' | 'configured';
+  signedIn?: boolean;
   target: {
     healthy: string;
     broken: string;
   };
+}
+
+export function demoAuthHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const token = window.localStorage.getItem('access_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export const DEMO_MONITOR: DemoMonitor = {

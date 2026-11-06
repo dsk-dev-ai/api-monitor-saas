@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { getApiV1BaseUrl } from '@/lib/api-url';
 import {
   DEMO_MONITOR,
+  demoAuthHeaders,
   simulateDemoRun,
   type DemoCheck,
   type DemoMeta,
@@ -94,7 +95,7 @@ export default function DemoPage() {
     try {
       const response = await fetch(`${getApiV1BaseUrl()}/demo/check`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...demoAuthHeaders() },
         body: JSON.stringify({ state, sendEmail: Boolean(opts.sendEmail) }),
       });
       if (!response.ok) throw new Error(`Demo API returned ${response.status}`);
@@ -127,7 +128,7 @@ export default function DemoPage() {
   useEffect(() => {
     let cancelled = false;
 
-    fetch(`${getApiV1BaseUrl()}/demo/meta`)
+    fetch(`${getApiV1BaseUrl()}/demo/meta`, { headers: demoAuthHeaders() })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: DemoMeta | null) => {
         if (!cancelled && data) setMeta(data);
@@ -496,7 +497,11 @@ export default function DemoPage() {
                       {result.email.subject}
                     </p>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      From API Monitor SaaS · to the monitor owner
+                      From API Monitor SaaS ·{' '}
+                      {meta?.recipientSource === 'account'
+                        ? 'to your account inbox'
+                        : 'to the configured demo inbox'}
+                      {meta?.alertTo ? ` (${meta.alertTo})` : ''}
                     </p>
                   </div>
                   <iframe
@@ -528,10 +533,10 @@ export default function DemoPage() {
               you see is what an on-call developer gets.
             </li>
             <li>
-              Real delivery needs <span className="font-mono">RESEND_API_KEY</span>,{' '}
-              <span className="font-mono">ALERT_TO_EMAIL</span>, and{' '}
-              <span className="font-mono">ALERT_FROM_EMAIL</span> on the API service. Without them
-              the demo marks delivery as skipped rather than pretending it sent.
+              Real delivery needs <span className="font-mono">RESEND_API_KEY</span> and{' '}
+              <span className="font-mono">ALERT_FROM_EMAIL</span> on the API service. If you are
+              signed in, the alert goes to your account email; otherwise it goes to the configured
+              demo inbox. Sending to arbitrary addresses needs a verified domain in Resend.
             </li>
             <li>
               On Render&apos;s free tier the service can sleep and its history resets on restart.

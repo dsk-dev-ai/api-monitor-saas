@@ -3,6 +3,13 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## v3.6.3 - 2026-11-06
+
+### Changed
+- The public demo now addresses "Send this alert for real" to the signed-in user's account
+  email, and falls back to `ALERT_TO_EMAIL` when nobody is signed in. Real monitor alerts
+  already go to the monitor owner; the demo previously used only the global inbox.
+
 ## v3.6.2 - 2026-11-06
 
 ### Fixed
