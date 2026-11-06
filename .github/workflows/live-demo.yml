@@ -1,0 +1,75 @@
+name: Live demo check
+
+on:
+  schedule:
+    # Probe the public proving ground every 30 minutes. This also wakes the
+    # free-tier Render services so the demo stays warm for visitors.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: live-demo-check
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Probe the public demo
+    runs-on: ubuntu-latest
+    env:
+      FRONTEND_URL: ${{ vars.DEMO_FRONTEND_URL || 'https://api-monitor-frontend-t2c1.onrender.com' }}
+      API_URL: ${{ vars.DEMO_API_URL || 'https://api-monitor-api.onrender.com' }}
+    steps:
+      - name: Demo page is reachable
+        run: |
+          set -euo pipefail
+          url="$FRONTEND_URL/demo"
+          attempt=1
+          until [ "$attempt" -gt 6 ]; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$url" || true)
+            echo "GET $url -> $code (attempt $attempt)"
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            attempt=$((attempt + 1))
+            sleep 10
+          done
+          echo "::error title=Demo page failed::GET $url never returned 200"
+          exit 1
+
+      - name: Healthy checkout returns 200
+        run: |
+          set -euo pipefail
+          url="$API_URL/api/v1/demo/target?state=healthy"
+          attempt=1
+          until [ "$attempt" -gt 6 ]; do
+            body=$(mktemp)
+            code=$(curl -s -o "$body" -w "%{http_code}" --max-time 60 "$url" || true)
+            echo "GET $url -> $code (attempt $attempt)"
+            cat "$body"; echo
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            attempt=$((attempt + 1))
+            sleep 10
+          done
+          echo "::error title=Healthy checkout failed::never returned 200"
+          exit 1
+
+      - name: Broken checkout returns 503 with the payment error
+        run: |
+          set -euo pipefail
+          url="$API_URL/api/v1/demo/target?state=broken"
+          attempt=1
+          until [ "$attempt" -gt 6 ]; do
+            body=$(mktemp)
+            code=$(curl -s -o "$body" -w "%{http_code}" --max-time 60 "$url" || true)
+            echo "GET $url -> $code (attempt $attempt)"
+            cat "$body"; echo
+            if [ "$code" = "503" ] && grep -q "PAYMENT_PROVIDER_UNAVAILABLE" "$body"; then
+              exit 0
+            fi
+            attempt=$((attempt + 1))
+            sleep 10
+          done
+          echo "::error title=Broken checkout failed::expected 503 with PAYMENT_PROVIDER_UNAVAILABLE"
+          exit 1

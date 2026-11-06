@@ -150,6 +150,21 @@ export default function MarketingHomePage() {
               <Link href="/features">See Features</Link>
             </Button>
           </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="mt-5"
+          >
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Or watch a broken API trigger a real alert
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </motion.div>
         </div>
       </motion.section>
 

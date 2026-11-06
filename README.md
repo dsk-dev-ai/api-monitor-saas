@@ -13,6 +13,9 @@
 [![Express](https://img.shields.io/badge/Express-4-lightgrey)](https://expressjs.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://postgresql.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![CI](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/ci.yml)
+[![Live demo check](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/live-demo.yml/badge.svg)](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/live-demo.yml)
+[![Proving ground](https://img.shields.io/badge/proving_ground-open-34d399?style=for-the-badge)](https://api-monitor-frontend-t2c1.onrender.com/demo)
 
 </div>
 
@@ -23,6 +26,34 @@
 API Monitor SaaS monitors your APIs and websites by running periodic health checks, tracking uptime and response-time analytics, and notifying you by email when a service goes down — or comes back up. It ships as three services (Next.js dashboard, Express API, and a background monitoring worker) on a shared PostgreSQL database.
 
 It is **self-hostable** with Docker Compose. Auth uses Supabase; billing (Stripe) and email (Resend) integrations are implemented in the backend but require your own keys (see [Configuration](#configuration)).
+
+## Live proving ground
+
+Open **[the live demo](https://api-monitor-frontend-t2c1.onrender.com/demo)** to run the whole loop yourself: a customer API is monitored, you break it, the worker records a 503, an incident opens, and the exact on-call email appears. Then you recover it and the recovery email closes the incident. No signup, card, or keys required.
+
+![Live demo: a broken checkout opening an incident with the alert email preview](docs/demo-alert.png)
+
+<details>
+<summary>Recovery after the API comes back</summary>
+
+![Recovery email after the checkout is healthy again](docs/demo-recovery.png)
+
+</details>
+
+<details>
+<summary>The exact on-call email</summary>
+
+![Developer alert email with status, response time, and error code](docs/demo-email.png)
+
+</details>
+
+The demo target is a real endpoint on this API: `GET /api/v1/demo/target?state=healthy` returns `200`, and `?state=broken` returns `503` with `PAYMENT_PROVIDER_UNAVAILABLE`. The email is rendered from the same template the production worker sends.
+
+Real delivery is opt-in. Set `RESEND_API_KEY`, `ALERT_TO_EMAIL`, and `ALERT_FROM_EMAIL` on the API service and the **Send this alert for real** button delivers through Resend. Without them the demo shows the exact preview and reports delivery as skipped — it never pretends an email was sent.
+
+`CI` verifies every push, and the **Live demo check** workflow probes the public deployment every 30 minutes (page `200`, healthy checkout `200`, broken checkout `503` with the payment error).
+
+> The public demo runs on Render's free tier, so it can sleep when idle and its check history resets on restart. The included `render.yaml` describes a persistent deployment for an always-warm buyer demo.
 
 ## What works
 
@@ -174,6 +205,8 @@ Backend routes are mounted under `/api/v1`. Highlights:
 | `/api/v1/analytics/overview` | GET | Dashboard stats |
 | `/api/v1/alerts` | GET | Alert history |
 | `/api/v1/status-pages/public/:slug` | GET | Public status view |
+| `/api/v1/demo/target?state=healthy\|broken` | GET | Public demo target (`200` / `503`) |
+| `/api/v1/demo/check` | POST | Run a demo check and render the alert email |
 
 ## Testing
 

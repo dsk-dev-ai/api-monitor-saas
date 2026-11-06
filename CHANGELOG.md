@@ -3,12 +3,27 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v3.6.0 - 2026-11-06
 
 The highest-priority security defect in the shipped product is fixed: the worker
 fetched user-supplied monitor URLs with no destination validation.
 
 ### Added
+- **Public proving-ground demo at `/demo`.** A no-signup page that walks the whole alert
+  loop: a customer API is monitored, can be broken to return a real
+  `503 PAYMENT_PROVIDER_UNAVAILABLE`, opens an incident, shows the exact on-call email, and
+  then recovers with a recovery email. It falls back to a local preview when the API is
+  unreachable, so evaluation never depends on a live backend.
+- **Public demo API.** `GET /api/v1/demo/target?state=healthy|broken`,
+  `GET /api/v1/demo/meta`, and `POST /api/v1/demo/check`. The check route probes the demo
+  target, applies the worker's 2xx semantics, and renders the alert through the shared
+  template.
+- **Optional real delivery.** The demo sends through Resend when `RESEND_API_KEY`,
+  `ALERT_TO_EMAIL`, and `ALERT_FROM_EMAIL` are set; otherwise it reports delivery as
+  `skipped` instead of pretending an email was sent.
+- **Automated live-demo check.** `.github/workflows/live-demo.yml` probes the public page and
+  both target states every 30 minutes. The README gains CI/live-demo badges and screenshots,
+  and `render.yaml` / `.env.example` document the new variables.
 - **Pluggable identity system for the core.** `authMiddleware` now authenticates through an
   `AuthProvider` (`backend/src/auth/provider.ts`) resolved by `backend/src/auth/index.ts`.
   The bundled Supabase provider is the default and the supported community path, and the
@@ -17,6 +32,11 @@ fetched user-supplied monitor URLs with no destination validation.
   local account check and the single-401 error shape stay in the core either way.
   This is the seam the self-hosted authentication work in `ROADMAP.md` (P2) is built on; it
   is not self-hosted authentication itself, which is not implemented.
+
+### Changed
+- The worker's alert email is rendered by `services/alert-email.ts` (shared in shape with
+  the demo), so the production email and the public preview stay identical; monitor fields
+  are HTML-escaped.
 
 ### Security
 - **SSRF in the monitoring worker — fixed.** Users supply monitor URLs and the worker

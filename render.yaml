@@ -80,6 +80,14 @@ services:
         sync: false
       - key: FROM_EMAIL
         sync: false
+      # Optional: enables real delivery from the public /demo proving ground.
+      # ALERT_TO_EMAIL is the on-call inbox; ALERT_FROM_EMAIL must be a verified
+      # Resend sender. Leave unset to show the exact email preview and skip
+      # delivery.
+      - key: ALERT_TO_EMAIL
+        sync: false
+      - key: ALERT_FROM_EMAIL
+        sync: false
       - key: ENABLE_EMAILS
         value: "true"
       - key: ENABLE_BILLING

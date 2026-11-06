@@ -30,6 +30,7 @@ import analyticsRoutes from './routes/analytics';
 import billingRoutes from './routes/billing';
 import statusPageRoutes from './routes/statusPages';
 import alertRoutes from './routes/alerts';
+import demoRoutes from './routes/demo';
 
 const app = express();
 const PORT = env.PORT;
@@ -156,7 +157,7 @@ database:
 app.get('/', (_req, res) => {
 res.json({
     name: 'API Monitor SaaS',
-    version: '3.5.0',
+    version: '3.6.0',
     status: 'running',
 endpoints: {
 auth: '/api/v1/auth',
@@ -170,6 +171,8 @@ statusPages:
 '/api/v1/status-pages',
 alerts:
 '/api/v1/alerts',
+demo:
+'/api/v1/demo',
 },
 });
 });
@@ -217,6 +220,11 @@ statusPageRoutes
 app.use(
 '/api/v1/alerts',
 alertRoutes
+);
+
+app.use(
+'/api/v1/demo',
+demoRoutes
 );
 
 // Error Middleware
