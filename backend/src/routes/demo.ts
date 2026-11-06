@@ -3,7 +3,9 @@ import axios from 'axios';
 import { Resend } from 'resend';
 import { z } from 'zod';
 import { asyncHandler } from '../middleware/error';
+import { optionalAuth } from '../middleware/auth';
 import { buildAlertEmail } from '../services/alert-email';
+import type { AuthRequest } from '../types';
 import { logger } from '../utils/logger';
 
 const router = Router();
@@ -32,10 +34,21 @@ function maskEmail(value: string | undefined): string | null {
   return `${visible}${'*'.repeat(Math.max(local.length - 1, 1))}@${domain}`;
 }
 
-router.get('/meta', (_req, res) => {
-  const apiKey = process.env.RESEND_API_KEY;
+function resolveEmailTargets(req: AuthRequest) {
   const fromEmail = process.env.ALERT_FROM_EMAIL || process.env.FROM_EMAIL;
-  const toEmail = process.env.ALERT_TO_EMAIL || process.env.FROM_EMAIL;
+  const accountEmail = req.user?.email;
+  const toEmail = accountEmail || process.env.ALERT_TO_EMAIL || process.env.FROM_EMAIL;
+
+  return {
+    fromEmail,
+    toEmail,
+    recipientSource: accountEmail ? 'account' : 'configured',
+  } as const;
+}
+
+router.get('/meta', optionalAuth, (req, res) => {
+  const apiKey = process.env.RESEND_API_KEY;
+  const { fromEmail, toEmail, recipientSource } = resolveEmailTargets(req as AuthRequest);
 
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -43,6 +56,8 @@ router.get('/meta', (_req, res) => {
     emailConfigured: Boolean(apiKey && fromEmail && toEmail),
     alertTo: maskEmail(toEmail),
     alertFrom: maskEmail(fromEmail),
+    recipientSource,
+    signedIn: Boolean((req as AuthRequest).user),
     target: {
       healthy: '/api/v1/demo/target?state=healthy',
       broken: '/api/v1/demo/target?state=broken',
@@ -73,7 +88,7 @@ router.get('/target', (req, res) => {
   });
 });
 
-router.post('/check', asyncHandler(async (req, res) => {
+router.post('/check', optionalAuth, asyncHandler(async (req, res) => {
   const { state, sendEmail } = checkSchema.parse(req.body ?? {});
   const port = process.env.PORT || '3001';
   const targetUrl = `http://127.0.0.1:${port}/api/v1/demo/target?state=${state}`;
@@ -116,8 +131,7 @@ router.post('/check', asyncHandler(async (req, res) => {
     statusCode,
   });
 
-  const fromEmail = process.env.ALERT_FROM_EMAIL || process.env.FROM_EMAIL;
-  const toEmail = process.env.ALERT_TO_EMAIL || process.env.FROM_EMAIL;
+  const { fromEmail, toEmail } = resolveEmailTargets(req as AuthRequest);
   const apiKey = process.env.RESEND_API_KEY;
 
   let delivery: { status: 'sent' | 'skipped' | 'failed'; reason?: string; to?: string };
@@ -127,7 +141,7 @@ router.post('/check', asyncHandler(async (req, res) => {
   } else if (!apiKey) {
     delivery = { status: 'skipped', reason: 'RESEND_API_KEY is not configured on this deployment.' };
   } else if (!fromEmail || !toEmail) {
-    delivery = { status: 'skipped', reason: 'ALERT_FROM_EMAIL and ALERT_TO_EMAIL are not configured.' };
+    delivery = { status: 'skipped', reason: 'Email delivery is not configured on this deployment.' };
   } else {
     try {
       const resend = new Resend(apiKey);
