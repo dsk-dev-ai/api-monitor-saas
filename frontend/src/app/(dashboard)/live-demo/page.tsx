@@ -119,8 +119,8 @@ export default function LiveDemoPage() {
       setWaitingFor(null);
       setNotice(
         waitingFor === 'broken'
-          ? 'The worker saw the outage. The alert is in your Alerts tab and the email was handed to Resend.'
-          : 'The worker saw the recovery. The incident was resolved and the recovery email was sent.'
+          ? 'The worker saw the outage. The alert is in your Alerts tab and the alert email was handed to Resend.'
+          : 'The worker saw the recovery. The incident was resolved and the recovery email was handed to Resend.'
       );
     }
   }, [waitingFor, data]);
@@ -463,8 +463,8 @@ export default function LiveDemoPage() {
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                From {data?.alertFrom ?? 'the configured sender'} · the worker emails this
-                address automatically on every status change.
+                From {data?.alertFrom ?? 'the configured sender'} · the worker attempts to email
+                this address automatically on every status change.
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -479,8 +479,9 @@ export default function LiveDemoPage() {
               )}
 
               <div className="rounded-xl border border-border/60 bg-background/40 p-4 text-xs text-muted-foreground">
-                Sending to your own address works with the shared Resend sender. Sending to
-                other addresses needs a verified domain in Resend.
+                The shared <span className="font-mono">onboarding@resend.dev</span> sender only
+                delivers to the Resend account owner. Any other address needs a verified domain
+                in Resend; the alert is recorded either way.
               </div>
 
               <div>
@@ -532,11 +533,11 @@ export default function LiveDemoPage() {
               <LoopRow done={ready} label="Monitor provisioned for your account" />
               <LoopRow done={Boolean(latest)} label="Worker recorded a check" />
               <LoopRow
-                done={data?.alerts.some((alert) => alert.status === 'triggered') ?? false}
-                label="Outage opened an alert and emailed you"
+                done={data?.alerts.some((alert) => alert.message.includes('is DOWN')) ?? false}
+                label="Outage opened an alert and attempted the email"
               />
               <LoopRow
-                done={data?.alerts.some((alert) => alert.status === 'resolved') ?? false}
+                done={data?.alerts.some((alert) => alert.message.includes('is back UP')) ?? false}
                 label="Recovery closed the incident"
               />
             </CardContent>

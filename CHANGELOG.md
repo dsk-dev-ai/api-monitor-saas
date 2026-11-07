@@ -3,6 +3,22 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## v3.7.1 - 2026-11-07
+
+### Fixed
+- **Worker email failures are no longer reported as sends.** The Resend SDK returns
+  API-level rejections in the resolved value instead of throwing, so the worker's alert
+  email path silently logged "sent" even when Resend refused the message (for example,
+  `onboarding@resend.dev` can only deliver to the Resend account owner). The worker now
+  checks the result, logs the rejection, and returns `false`.
+- The worker now respects `ALERT_FROM_EMAIL` before `FROM_EMAIL`, matching the API's
+  email configuration.
+
+### Changed
+- The live-demo inbox note now states that the shared `onboarding@resend.dev` sender only
+  reaches the Resend account owner, and the loop checklist no longer unchecks the outage
+  step after the incident resolves.
+
 ## v3.7.0 - 2026-11-06
 
 Adds an authenticated live demo that runs the product's real loop against the signed-in
