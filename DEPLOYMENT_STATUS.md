@@ -10,7 +10,7 @@
 
 ## How it's deployed
 
-- **Render** runs both services from `render.yaml`: the frontend as a Next.js web service, and the API + background worker from the root `Dockerfile`. Free instances auto-restart; the API is kept awake by `.github/workflows/keep-alive.yml` pinging `/health` every 5 minutes, while the frontend may cold-start on the first visit.
+- **Render** runs both services from `render.yaml`: the frontend as a Next.js web service, and the API + background worker from the root `Dockerfile`. Free instances auto-restart and cold-start on the first visit. Do not keep them awake with a frequent ping: Render shares 750 free instance hours per workspace per month across all free services and suspends them when exhausted. `.github/workflows/live-demo.yml` probes every 6 hours so services can spin down in between; `.github/workflows/keep-alive.yml` is manual-only.
 - **Render** builds the `frontend/` workspace; `NEXT_PUBLIC_*` env vars are set in the frontend service. Repo homepage points at the live frontend.
 - **Supabase** (hosted) provides Auth + the database; account confirmation by email is enabled.
 

@@ -1,11 +1,11 @@
 name: Keep-Alive
 
 on:
-  schedule:
-    # Every 5 minutes. Render free web services sleep after ~15 min idle;
-    # this inbound traffic keeps the combined API+worker instance awake so
-    # background checks run continuously at $0 cost.
-    - cron: "*/5 * * * *"
+  # Manual only. Render free web services sleep after ~15 min idle, but a
+  # workspace only gets 750 free instance hours per month shared across all
+  # free services. A 5-minute ping keeps the API awake ~744h/month and gets
+  # the whole workspace suspended, so scheduled probes belong on a multi-hour
+  # cadence instead (see live-demo.yml).
   workflow_dispatch:
 
 jobs:

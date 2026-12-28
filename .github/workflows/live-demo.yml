@@ -2,9 +2,10 @@ name: Live demo check
 
 on:
   schedule:
-    # Probe the public proving ground every 30 minutes. This also wakes the
-    # free-tier Render services so the demo stays warm for visitors.
-    - cron: "*/30 * * * *"
+    # Probe the public proving ground every 6 hours. Render grants a workspace
+    # 750 free instance hours per month shared across all free services; waking
+    # services every 30 minutes keeps them up long enough to exhaust that quota.
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -20,14 +21,21 @@ jobs:
       API_URL: ${{ vars.DEMO_API_URL || 'https://api-monitor-api.onrender.com' }}
     steps:
       - name: Demo page is reachable
+        id: demo
         run: |
           set -euo pipefail
           url="$FRONTEND_URL/demo"
+          body=$(mktemp)
           attempt=1
           until [ "$attempt" -gt 6 ]; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$url" || true)
+            code=$(curl -s -o "$body" -w "%{http_code}" --max-time 90 "$url" || true)
             echo "GET $url -> $code (attempt $attempt)"
             if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            if [ "$code" = "503" ] && grep -q "Service Suspended" "$body"; then
+              echo "suspended=true" >> "$GITHUB_OUTPUT"
+              echo "::warning title=Demo suspended::Render suspended this free service (usually the monthly instance-hour quota is exhausted); skipping the probe."
               exit 0
             fi
             attempt=$((attempt + 1))
@@ -37,6 +45,7 @@ jobs:
           exit 1
 
       - name: Healthy checkout returns 200
+        if: steps.demo.outputs.suspended != 'true'
         run: |
           set -euo pipefail
           url="$API_URL/api/v1/demo/target?state=healthy"
@@ -56,6 +65,7 @@ jobs:
           exit 1
 
       - name: Broken checkout returns 503 with the payment error
+        if: steps.demo.outputs.suspended != 'true'
         run: |
           set -euo pipefail
           url="$API_URL/api/v1/demo/target?state=broken"

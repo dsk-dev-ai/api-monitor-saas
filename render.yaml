@@ -5,9 +5,11 @@
 # from the root `Dockerfile` in one container. Both get a free
 # `https://<service>.onrender.com` URL.
 #
-# Keep-alive: Render free web services sleep after ~15 min without inbound
-# traffic. `.github/workflows/keep-alive.yml` pings the API /health every 5
-# minutes so checks keep running at $0 cost. The frontend may cold-start on
+# Free-tier quota: Render grants 750 free instance hours per workspace per
+# month, shared by all free services, and suspends them when exhausted. A
+# service kept awake around the clock burns ~744h/month by itself, so do not
+# schedule a frequent keep-alive ping; the live-demo workflow probes every 6
+# hours and lets services spin down in between. Free services cold-start on
 # the first visit.
 #
 # Required env vars (set in Render dashboard after import, or via sync:false
