@@ -17,7 +17,7 @@ jobs:
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
         run: |
-          URL="${BACKEND_URL:-https://api-monitor-api.onrender.com}/health"
+          URL="${BACKEND_URL:-https://api-monitor-api-ng.onrender.com}/health"
           CODE=$(curl -s -o /tmp/hc.json -w "%{http_code}" --max-time 30 "$URL")
           echo "GET $URL -> $CODE"
           cat /tmp/hc.json; echo

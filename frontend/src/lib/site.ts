@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://api-monitor-frontend-t2c1.onrender.com';
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://api-monitor-frontend-ng.onrender.com';
 
 export const SITE_NAME = 'API Monitor SaaS';
 

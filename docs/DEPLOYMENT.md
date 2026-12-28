@@ -180,7 +180,7 @@ services sleep after roughly 15 minutes of inactivity, so the first request may
 take longer while it cold-starts. Both services restart automatically.
 
 Set `NEXT_PUBLIC_SITE_URL` on the frontend service to its public Render URL
-(for example `https://api-monitor-frontend-t2c1.onrender.com`) so canonical URLs,
+(for example `https://api-monitor-frontend-ng.onrender.com`) so canonical URLs,
 `robots.txt`, and `sitemap.xml` are correct. Set `NEXT_PUBLIC_API_URL` to the
 backend root, and set `FRONTEND_URL` on the backend to the frontend origin for
 CORS.

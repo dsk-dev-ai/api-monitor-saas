@@ -17,8 +17,8 @@ jobs:
     name: Probe the public demo
     runs-on: ubuntu-latest
     env:
-      FRONTEND_URL: ${{ vars.DEMO_FRONTEND_URL || 'https://api-monitor-frontend-t2c1.onrender.com' }}
-      API_URL: ${{ vars.DEMO_API_URL || 'https://api-monitor-api.onrender.com' }}
+      FRONTEND_URL: ${{ vars.DEMO_FRONTEND_URL || 'https://api-monitor-frontend-ng.onrender.com' }}
+      API_URL: ${{ vars.DEMO_API_URL || 'https://api-monitor-api-ng.onrender.com' }}
     steps:
       - name: Demo page is reachable
         id: demo

@@ -4,8 +4,8 @@
 
 | Service | URL | Notes |
 |---------|-----|-------|
-| Frontend | https://api-monitor-frontend-t2c1.onrender.com | Next.js 14 on Render free tier (auto-deploys from `main`) |
-| API + worker | https://api-monitor-api.onrender.com | Combined single service on Render free tier (port 10000); `/health` → 200 |
+| Frontend | https://api-monitor-frontend-ng.onrender.com | Next.js 14 on Render free tier (auto-deploys from `main`) |
+| API + worker | https://api-monitor-api-ng.onrender.com | Combined single service on Render free tier (port 10000); `/health` → 200 |
 | Docs | `/docs` on the frontend | In-app docs |
 
 ## How it's deployed
@@ -16,8 +16,8 @@
 
 ## Environment / credentials
 
-- `NEXT_PUBLIC_API_URL` must be the **backend root** (e.g. `https://api-monitor-api.onrender.com`) — the frontend appends `/api/v1` itself. `frontend/src/lib/api-url.ts` is resilient to a stray `/api/v1` suffix being included.
-- `NEXT_PUBLIC_SITE_URL` must be the public frontend origin (`https://api-monitor-frontend-t2c1.onrender.com`) so canonical URLs, `robots.txt`, and `sitemap.xml` point at Render rather than a stale host.
+- `NEXT_PUBLIC_API_URL` must be the **backend root** (e.g. `https://api-monitor-api-ng.onrender.com`) — the frontend appends `/api/v1` itself. `frontend/src/lib/api-url.ts` is resilient to a stray `/api/v1` suffix being included.
+- `NEXT_PUBLIC_SITE_URL` must be the public frontend origin (`https://api-monitor-frontend-ng.onrender.com`) so canonical URLs, `robots.txt`, and `sitemap.xml` point at Render rather than a stale host.
 - The following are intentionally **not** configured (deliberate, not blockers):
   - **Stripe** — billing is disabled by design while there are no paying customers. `ENABLE_BILLING=true` but a missing `STRIPE_SECRET_KEY` logs a warning and disables checkout; the UI degrades gracefully. Add Stripe keys only when there is a real need (see below).
   - **Redis** — `REDIS_URL` is unused/optional; the worker runs in-process on an interval.

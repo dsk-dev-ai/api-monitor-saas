@@ -18,7 +18,7 @@
 
 services:
   - type: web
-    name: api-monitor-frontend
+    name: api-monitor-frontend-ng
     runtime: node
     plan: free
     repo: https://github.com/dsk-dev-ai/api-monitor-saas
@@ -34,16 +34,16 @@ services:
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://api-monitor-frontend-t2c1.onrender.com
+        value: https://api-monitor-frontend-ng.onrender.com
       - key: NEXT_PUBLIC_API_URL
-        value: https://api-monitor-api.onrender.com
+        value: https://api-monitor-api-ng.onrender.com
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
         sync: false
 
   - type: web
-    name: api-monitor-api
+    name: api-monitor-api-ng
     runtime: docker
     plan: free
     repo: https://github.com/dsk-dev-ai/api-monitor-saas
@@ -57,7 +57,7 @@ services:
       - key: PORT
         value: 3001
       - key: FRONTEND_URL
-        value: https://api-monitor-frontend-t2c1.onrender.com
+        value: https://api-monitor-frontend-ng.onrender.com
       - key: DATABASE_URL
         sync: false # postgres URL from free hosted Supabase
       - key: SUPABASE_URL

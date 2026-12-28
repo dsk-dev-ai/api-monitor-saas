@@ -6,7 +6,7 @@
 
 **Open-source API & website uptime monitoring, self-hostable**
 
-[![Try it live](https://img.shields.io/badge/Try_it_live-api--monitor--frontend--t2c1.onrender.com-34d399?style=for-the-badge&logo=render&logoColor=white)](https://api-monitor-frontend-t2c1.onrender.com)
+[![Try it live](https://img.shields.io/badge/Try_it_live-api--monitor--frontend--t2c1.onrender.com-34d399?style=for-the-badge&logo=render&logoColor=white)](https://api-monitor-frontend-ng.onrender.com)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](https://nodejs.org)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org)
@@ -15,7 +15,7 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![CI](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/ci.yml)
 [![Live demo check](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/live-demo.yml/badge.svg)](https://github.com/dsk-dev-ai/api-monitor-saas/actions/workflows/live-demo.yml)
-[![Proving ground](https://img.shields.io/badge/proving_ground-open-34d399?style=for-the-badge)](https://api-monitor-frontend-t2c1.onrender.com/demo)
+[![Proving ground](https://img.shields.io/badge/proving_ground-open-34d399?style=for-the-badge)](https://api-monitor-frontend-ng.onrender.com/demo)
 
 </div>
 
@@ -29,7 +29,7 @@ It is **self-hostable** with Docker Compose. Auth uses Supabase; billing (Stripe
 
 ## Live proving ground
 
-Open **[the live demo](https://api-monitor-frontend-t2c1.onrender.com/demo)** to run the whole loop yourself: a customer API is monitored, you break it, the worker records a 503, an incident opens, and the exact on-call email appears. Then you recover it and the recovery email closes the incident. No signup, card, or keys required.
+Open **[the live demo](https://api-monitor-frontend-ng.onrender.com/demo)** to run the whole loop yourself: a customer API is monitored, you break it, the worker records a 503, an incident opens, and the exact on-call email appears. Then you recover it and the recovery email closes the incident. No signup, card, or keys required.
 
 ![Live demo: a broken checkout opening an incident with the alert email preview](docs/demo-alert.png)
 
